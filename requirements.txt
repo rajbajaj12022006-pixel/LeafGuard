@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+python-multipart
+sqlalchemy
+psycopg2-binary
+pydantic
+pydantic-settings
+pillow
+numpy
+onnxruntime
+huggingface-hub
+httpx
+pytest
+ruff

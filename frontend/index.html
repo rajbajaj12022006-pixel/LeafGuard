@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeafGuard — Botanical Disease Logbook</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html,
+    body {
+      background-color: #ffffff;
+      color: #37352f;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .print-only {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: auto;
+        margin: 16mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #1a1a1a !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .print-report-wrapper {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .print-card {
+        border: 1px solid #c8c4be !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#ffffff] text-[#37352f]">
+  <!-- Sticky Top Navigation -->
+  <header class="no-print sticky top-0 z-30 h-[60px] bg-[#ffffff] border-b border-[#e5e3df]">
+    <div class="max-w-[1160px] mx-auto h-full px-5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-7 h-7 rounded-[6px] bg-[#1a1a1a] text-white flex items-center justify-center text-[13px] font-semibold tracking-tight">
+          LG
+        </div>
+        <span class="text-[16px] font-semibold tracking-[-0.4px] text-[#1a1a1a]">LeafGuard</span>
+        <span
+          id="runtime-chip"
+          class="hidden sm:inline-flex items-center gap-1.5 rounded-[6px] bg-[#f6f5f4] border border-[#e5e3df] px-2.5 py-0.5 text-[12px] font-medium text-[#5d5b54]"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-[#1aae39]"></span>
+          Local ONNX · Offline Ready
+        </span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span
+          id="total-scans-counter"
+          class="rounded-[6px] bg-[#f6f5f4] border border-[#e5e3df] px-2.5 py-1 text-[13px] font-medium text-[#37352f]"
+        >
+          0 Scans
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1160px] mx-auto px-5 py-8 space-y-10">
+    <!-- Main 2-Column Workspace -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Upload & Tag Form (5 cols) -->
+      <div class="no-print lg:col-span-5 rounded-[12px] border border-[#e5e3df] bg-[#ffffff] p-6">
+        <div class="mb-5">
+          <p class="text-[11px] font-semibold uppercase tracking-[1px] text-[#787671] mb-1">
+            New Leaf Inspection
+          </p>
+          <h1 class="text-[20px] font-semibold tracking-[-0.5px] text-[#1a1a1a]">
+            Analyze Plant Leaf
+          </h1>
+        </div>
+
+        <form id="scan-form" class="space-y-4">
+          <!-- Drag & Drop Upload Box -->
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-[1px] text-[#787671] mb-2">
+              Leaf Photograph
+            </label>
+            <div
+              id="dropzone"
+              tabindex="0"
+              role="button"
+              aria-label="Upload leaf photograph"
+              class="relative rounded-[10px] border border-dashed border-[#c8c4be] bg-[#fafaf9] hover:border-[#5645d4] transition-colors cursor-pointer p-5 text-center"
+            >
+              <input
+                id="file-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="hidden"
+              />
+              <div id="dropzone-placeholder" class="space-y-2 py-4">
+                <div class="mx-auto w-10 h-10 rounded-[8px] bg-[#ffffff] border border-[#e5e3df] flex items-center justify-center text-[#5d5b54]">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                  </svg>
+                </div>
+                <p class="text-[14px] font-medium text-[#1a1a1a]">
+                  Drop a leaf image here, or click to browse
+                </p>
+                <p class="text-[12px] text-[#787671]">
+                  JPEG, PNG, or WEBP up to 10 MB
+                </p>
+              </div>
+
+              <div id="preview-wrapper" class="hidden space-y-3">
+                <img
+                  id="image-preview"
+                  src=""
+                  alt="Selected leaf preview"
+                  class="w-full h-48 object-cover rounded-[8px] border border-[#e5e3df]"
+                />
+                <div class="flex items-center justify-between text-[12px] text-[#5d5b54]">
+                  <span id="preview-filename" class="truncate max-w-[220px] font-medium"></span>
+                  <button
+                    type="button"
+                    id="clear-file-btn"
+                    class="text-[#5645d4] hover:text-[#4534b3] font-medium"
+                  >
+                    Replace image
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Plant Label Input with Datalist -->
+          <div>
+            <label
+              for="plant-label-input"
+              class="block text-[11px] font-semibold uppercase tracking-[1px] text-[#787671] mb-1.5"
+            >
+              Plant Label
+            </label>
+            <input
+              id="plant-label-input"
+              type="text"
+              list="plant-labels-datalist"
+              maxlength="100"
+              placeholder="e.g. Tomato Pot 1"
+              class="w-full h-[44px] px-3 rounded-[8px] border border-[#c8c4be] bg-[#ffffff] text-[15px] text-[#1a1a1a] placeholder:text-[#a4a097] focus:outline-none focus:ring-2 focus:ring-[#5645d4] focus:border-[#5645d4]"
+            />
+            <datalist id="plant-labels-datalist"></datalist>
+          </div>
+
+          <!-- Optional Observation Note -->
+          <div>
+            <label
+              for="notes-input"
+              class="block text-[11px] font-semibold uppercase tracking-[1px] text-[#787671] mb-1.5"
+            >
+              Observation Note (Optional)
+            </label>
+            <input
+              id="notes-input"
+              type="text"
+              maxlength="500"
+              placeholder="e.g. Yellow spots on lower leaves"
+              class="w-full h-[44px] px-3 rounded-[8px] border border-[#c8c4be] bg-[#ffffff] text-[15px] text-[#1a1a1a] placeholder:text-[#a4a097] focus:outline-none focus:ring-2 focus:ring-[#5645d4] focus:border-[#5645d4]"
+            />
+          </div>
+
+          <p id="form-error" class="hidden text-[13px] font-medium text-[#e03131]"></p>
+
+          <button
+            id="analyze-btn"
+            type="submit"
+            class="w-full h-[44px] rounded-[8px] bg-[#5645d4] hover:bg-[#4534b3] active:bg-[#4534b3] disabled:opacity-60 disabled:cursor-not-allowed text-white text-[15px] font-semibold transition-colors flex items-center justify-center gap-2"
+          >
+            <span id="analyze-btn-label">Analyze Leaf</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Right Column: Active Diagnosis Report (7 cols) -->
+      <div class="lg:col-span-7 print-report-wrapper">
+        <div
+          id="report-card"
+          class="print-card rounded-[12px] border border-[#e5e3df] bg-[#ffffff] shadow-[0_4px_12px_rgba(15,15,15,0.06)] overflow-hidden"
+        >
+          <!-- Empty State -->
+          <div id="report-empty" class="p-7 bg-[#fafaf9]">
+            <p class="text-[11px] font-semibold uppercase tracking-[1px] text-[#787671] mb-2">
+              Active Diagnosis Report
+            </p>
+            <h2 class="text-[20px] font-semibold tracking-[-0.5px] text-[#1a1a1a] mb-2">
+              Ready for local botanical inspection
+            </h2>
+            <p class="text-[15px] leading-[1.55] text-[#5d5b54] mb-6">
+              Inference runs locally via ONNX Runtime on CPU across 38 PlantVillage crop classes.
+            </p>
+            <div class="space-y-3">
+              <div class="rounded-[10px] border border-[#e5e3df] bg-[#ffffff] p-4 flex gap-3.5 items-start">
+                <span class="w-6 h-6 rounded-[6px] bg-[#f6f5f4] border border-[#e5e3df] text-[12px] font-semibold text-[#1a1a1a] flex items-center justify-center shrink-0">
+                  1
+                </span>
+                <div>
+                  <p class="text-[14px] font-semibold text-[#1a1a1a]">Capture a single leaf in clear light</p>
+                  <p class="text-[13px] text-[#5d5b54]">Fill the frame against a plain background without harsh glare.</p>
+                </div>
+              </div>
+              <div class="rounded-[10px] border border-[#e5e3df] bg-[#ffffff] p-4 flex gap-3.5 items-start">
+                <span class="w-6 h-6 rounded-[6px] bg-[#f6f5f4] border border-[#e5e3df] text-[12px] font-semibold text-[#1a1a1a] flex items-center justify-center shrink-0">
+                  2
+                </span>
+                <div>
+                  <p class="text-[14px] font-semibold text-[#1a1a1a]">Tag the plant to track recovery</p>
+                  <p class="text-[13px] text-[#5d5b54]">Reuse labels like "Tomato Pot 1" to chart status changes over time.</p>
+                </div>
+              </div>
+              <div class="rounded-[10px] border border-[#e5e3df] bg-[#ffffff] p-4 flex gap-3.5 items-start">
+                <span class="w-6 h-6 rounded-[6px] bg-[#f6f5f4] border border-[#e5e3df] text-[12px] font-semibold text-[#1a1a1a] flex items-center justify-center shrink-0">
+                  3
+                </span>
+                <div>
+                  <p class="text-[14px] font-semibold text-[#1a1a1a]">Review confidence &amp; printable care sheet</p>
+                  <p id="empty-threshold-note" class="text-[13px] text-[#5d5b54]">Scans below 60% confidence trigger photo retake guidance automatically.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Populated State -->
+          <div id="report-populated" class="hidden">
+            <!-- Print-Only Document Header -->
+            <div class="print-only px-6 pt-5 pb-3 border-b border-[#e5e3df]">
+              <div class="flex items-baseline justify-between">
+                <h1 class="text-[18px] font-semibold text-[#1a1a1a]">LeafGuard Botanical Diagnosis Report</h1>
+                <span id="print-scan-date" class="text-[12px] text-[#5d5b54]"></span>
+              </div>
+            </div>
+
+            <!-- Pastel Status Banner -->
+            <div id="report-banner" class="px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e3df]">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span id="report-status-tag" class="rounded-[6px] px-2 py-0.5 text-[13px] font-semibold"></span>
+                <span id="report-plant-tag" class="rounded-[6px] px-2 py-0.5 text-[13px] font-semibold bg-[#e6e0f5] text-[#391c57]"></span>
+              </div>
+              <button
+                type="button"
+                id="print-report-btn"
+                class="no-print h-[36px] px-3.5 rounded-[8px] bg-[#000000] hover:bg-[#1a1a1a] text-white text-[13px] font-semibold transition-colors"
+              >
+                Print / Save PDF
+              </button>
+            </div>
+
+            <div class="p-6 space-y-6">
+              <!-- Leaf Thumbnail + Headline + Confidence -->
+              <div class="flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
+                <div class="flex items-center gap-4">
+                  <img
+                    id="report-image"
+                    src=""
+                    alt="Diagnosed leaf"
+                    class="w-24 h-24 rounded-[10px] object-cover border border-[#e5e3df] shrink-0 bg-[#fafaf9]"
+                  />
+                  <div>
+                    <p id="report-crop-name" class="text-[11px] font-semibold uppercase tracking-[1px] text-[#787671] mb-1"></p>
+                    <h2 id="report-disease-name" class="text-[22px] font-semibold tracking-[-0.5px] text-[#1a1a1a]"></h2>
+                    <p id="report-timestamp" class="text-[13px] text-[#787671] mt-1"></p>
+                  </div>
+                </div>
+                <div class="sm:text-right">
+                  <p class="text-[11px] font-semibold uppercase tracking-[1px] text-[#787671]">Confidence</p>
+                  <p id="report-confidence" class="text-[30px] font-semibold tracking-[-0.5px] text-[#1a1a1a]"></p>
+                </div>
+              </div>
+
+              <!-- Top-3 Predictions -->
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-[1px] text-[#787671] mb-3">
+                  Top-3 Predictions
+                </p>
+                <div id="top-predictions-list" class="space-y-2.5"></div>
+              </div>
+
+              <!-- Care Checklist OR Retake Guidance -->
+              <div id="remedy-box" class="rounded-[12px] bg-[#f8f5e8] border border-[#e5e3df] p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <p id="remedy-kicker" class="text-[11px] font-semibold uppercase tracking-[1px] text-[#787671]"></p>
+                </div>
+                <p id="remedy-summary" class="text-[15px] font-medium leading-[1.55] text-[#37352f]"></p>
+                <ul id="remedy-steps" class="space-y-2 text-[14px] leading-[1.55] text-[#37352f] list-disc pl-5"></ul>
+              </div>
+
+              <!-- Print-Only Notes Summary -->
+              <div id="print-notes-box" class="print-only hidden rounded-[10px] border border-[#e5e3df] p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-[1px] text-[#787671] mb-1">Care Notes</p>
+                <p id="print-notes-text" class="text-[14px] text-[#37352f]"></p>
+              </div>
+
+              <!-- Inline Edit Label / Notes Bar -->
+              <form id="edit-scan-form" class="no-print pt-4 border-t border-[#e5e3df] space-y-3">
+                <p class="text-[11px] font-semibold uppercase tracking-[1px] text-[#787671]">
+                  Update Logbook Entry
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <input
+                    id="edit-plant-label"
+                    type="text"
+                    list="plant-labels-datalist"
+                    maxlength="100"
+                    placeholder="Plant label"
+                    class="sm:col-span-4 h-[40px] px-3 rounded-[8px] border border-[#c8c4be] bg-[#ffffff] text-[14px] text-[#1a1a1a] focus:outline-none focus:ring-2 focus:ring-[#5645d4]"
+                  />
+                  <input
+                    id="edit-notes"
+                    type="text"
+                    maxlength="500"
+                    placeholder="Care notes..."
+                    class="sm:col-span-6 h-[40px] px-3 rounded-[8px] border border-[#c8c4be] bg-[#ffffff] text-[14px] text-[#1a1a1a] focus:outline-none focus:ring-2 focus:ring-[#5645d4]"
+                  />
+                  <button
+                    id="save-edit-btn"
+                    type="submit"
+                    class="sm:col-span-2 h-[40px] px-3 rounded-[8px] border border-[#c8c4be] bg-transparent hover:bg-[#f6f5f4] text-[#1a1a1a] text-[14px] font-semibold transition-colors"
+                  >
+                    Save
+                  </button>
+                </div>
+                <p id="edit-feedback" class="hidden text-[12px] font-medium text-[#1aae39]"></p>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-Width Plant Logbook & Recovery Timeline -->
+    <section class="no-print space-y-5 pt-2 border-t border-[#e5e3df]">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-4">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-[1px] text-[#787671] mb-1">
+            Botanical Logbook
+          </p>
+          <h2 class="text-[20px] font-semibold tracking-[-0.5px] text-[#1a1a1a]">
+            Plant Filter &amp; Scan History
+          </h2>
+        </div>
+      </div>
+
+      <!-- Horizontal Plant Filter Pill-Tabs -->
+      <div id="plant-filter-tabs" class="flex flex-wrap items-center gap-2"></div>
+
+      <!-- Recovery Timeline Strip (revealed when a specific plant tab is active) -->
+      <div id="timeline-strip" class="hidden rounded-[12px] bg-[#f6f5f4] border border-[#e5e3df] p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-[1px] text-[#787671] mb-0.5">
+              Recovery Timeline
+            </p>
+            <h3 id="timeline-plant-title" class="text-[17px] font-semibold text-[#1a1a1a]"></h3>
+          </div>
+          <span id="timeline-trend-badge" class="rounded-[6px] px-2.5 py-1 text-[13px] font-semibold"></span>
+        </div>
+        <div id="timeline-milestones" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Scan History Grid -->
+      <div id="history-empty" class="hidden rounded-[12px] border border-[#e5e3df] bg-[#fafaf9] p-8 text-center">
+        <p class="text-[15px] font-medium text-[#1a1a1a]">No scans recorded yet</p>
+        <p class="text-[13px] text-[#787671] mt-1">
+          Upload your first leaf photograph above to begin building your plant logbook.
+        </p>
+      </div>
+      <div id="history-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      selectedFile: null,
+      activeScan: null,
+      selectedPlantFilter: null,
+      scans: [],
+      plants: [],
+    };
+
+    const el = {
+      runtimeChip: document.getElementById("runtime-chip"),
+      totalCounter: document.getElementById("total-scans-counter"),
+      dropzone: document.getElementById("dropzone"),
+      fileInput: document.getElementById("file-input"),
+      dropzonePlaceholder: document.getElementById("dropzone-placeholder"),
+      previewWrapper: document.getElementById("preview-wrapper"),
+      imagePreview: document.getElementById("image-preview"),
+      previewFilename: document.getElementById("preview-filename"),
+      clearFileBtn: document.getElementById("clear-file-btn"),
+      scanForm: document.getElementById("scan-form"),
+      plantLabelInput: document.getElementById("plant-label-input"),
+      plantLabelsDatalist: document.getElementById("plant-labels-datalist"),
+      notesInput: document.getElementById("notes-input"),
+      formError: document.getElementById("form-error"),
+      analyzeBtn: document.getElementById("analyze-btn"),
+      analyzeBtnLabel: document.getElementById("analyze-btn-label"),
+      reportEmpty: document.getElementById("report-empty"),
+      reportPopulated: document.getElementById("report-populated"),
+      reportBanner: document.getElementById("report-banner"),
+      reportStatusTag: document.getElementById("report-status-tag"),
+      reportPlantTag: document.getElementById("report-plant-tag"),
+      printReportBtn: document.getElementById("print-report-btn"),
+      printScanDate: document.getElementById("print-scan-date"),
+      reportImage: document.getElementById("report-image"),
+      reportCropName: document.getElementById("report-crop-name"),
+      reportDiseaseName: document.getElementById("report-disease-name"),
+      reportTimestamp: document.getElementById("report-timestamp"),
+      reportConfidence: document.getElementById("report-confidence"),
+      topPredictionsList: document.getElementById("top-predictions-list"),
+      remedyBox: document.getElementById("remedy-box"),
+      remedyKicker: document.getElementById("remedy-kicker"),
+      remedySummary: document.getElementById("remedy-summary"),
+      remedySteps: document.getElementById("remedy-steps"),
+      printNotesBox: document.getElementById("print-notes-box"),
+      printNotesText: document.getElementById("print-notes-text"),
+      editScanForm: document.getElementById("edit-scan-form"),
+      editPlantLabel: document.getElementById("edit-plant-label"),
+      editNotes: document.getElementById("edit-notes"),
+      editFeedback: document.getElementById("edit-feedback"),
+      plantFilterTabs: document.getElementById("plant-filter-tabs"),
+      timelineStrip: document.getElementById("timeline-strip"),
+      timelinePlantTitle: document.getElementById("timeline-plant-title"),
+      timelineTrendBadge: document.getElementById("timeline-trend-badge"),
+      timelineMilestones: document.getElementById("timeline-milestones"),
+      historyEmpty: document.getElementById("history-empty"),
+      historyGrid: document.getElementById("history-grid"),
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatPercent(conf) {
+      return `${(Number(conf) * 100).toFixed(1)}%`;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      const date = new Date(iso);
+      return date.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    function getStatusMeta(status) {
+      if (status === "healthy") {
+        return {
+          label: "Healthy",
+          bannerClass: "bg-[#d9f3e1] text-[#37352f]",
+          tagClass: "bg-[#d9f3e1] text-[#1aae39]",
+          barClass: "bg-[#1aae39]",
+        };
+      }
+      if (status === "uncertain") {
+        return {
+          label: "Uncertain — Low Confidence",
+          bannerClass: "bg-[#fef7d6] text-[#37352f] border-b-[#f5d75e]",
+          tagClass: "bg-[#ffe8d4] text-[#793400]",
+          barClass: "bg-[#793400]",
+        };
+      }
+      return {
+        label: "Disease Detected",
+        bannerClass: "bg-[#fde0ec] text-[#37352f]",
+        tagClass: "bg-[#fde0ec] text-[#a02e6d]",
+        barClass: "bg-[#a02e6d]",
+      };
+    }
+
+    function getTrendMeta(trend) {
+      if (trend === "improving") {
+        return { label: "Improving", cls: "bg-[#d9f3e1] text-[#1aae39]" };
+      }
+      if (trend === "declining") {
+        return { label: "Declining", cls: "bg-[#fde0ec] text-[#a02e6d]" };
+      }
+      if (trend === "stable") {
+        return { label: "Stable", cls: "bg-[#ffffff] text-[#37352f] border border-[#c8c4be]" };
+      }
+      return { label: "Single Scan", cls: "bg-[#ffffff] text-[#5d5b54] border border-[#e5e3df]" };
+    }
+
+    function setSelectedFile(file) {
+      el.formError.classList.add("hidden");
+      if (!file) {
+        state.selectedFile = null;
+        el.fileInput.value = "";
+        el.dropzonePlaceholder.classList.remove("hidden");
+        el.previewWrapper.classList.add("hidden");
+        return;
+      }
+      state.selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        el.imagePreview.src = evt.target.result;
+        el.previewFilename.textContent = file.name;
+        el.dropzonePlaceholder.classList.add("hidden");
+        el.previewWrapper.classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderActiveReport(scan) {
+      state.activeScan = scan;
+      if (!scan) {
+        el.reportEmpty.classList.remove("hidden");
+        el.reportPopulated.classList.add("hidden");
+        return;
+      }
+
+      el.reportEmpty.classList.add("hidden");
+      el.reportPopulated.classList.remove("hidden");
+
+      const meta = getStatusMeta(scan.status);
+      el.reportBanner.className = `px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e3df] ${meta.bannerClass}`;
+      el.reportStatusTag.className = `rounded-[6px] px-2 py-0.5 text-[13px] font-semibold border border-[#1a1a1a]/10 ${meta.tagClass}`;
+      el.reportStatusTag.textContent = meta.label;
+      el.reportPlantTag.textContent = scan.plant_label;
+
+      el.reportImage.src = scan.image_url;
+      el.reportImage.alt = `${scan.plant_label} leaf scan`;
+      el.reportCropName.textContent = scan.plant_name;
+      el.reportDiseaseName.textContent = scan.is_low_confidence
+        ? `Uncertain (${scan.disease_name})`
+        : scan.disease_name;
+      el.reportTimestamp.textContent = formatDate(scan.created_at);
+      el.printScanDate.textContent = formatDate(scan.created_at);
+      el.reportConfidence.textContent = formatPercent(scan.confidence);
+
+      el.topPredictionsList.innerHTML = scan.top_predictions
+        .map((pred, idx) => {
+          const pct = Math.max(0, Math.min(100, Number(pred.confidence) * 100));
+          const barColor = idx === 0 ? meta.barClass : "bg-[#787671]";
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[13px]">
+                <span class="font-medium text-[#37352f]">${escapeHtml(pred.plant_name)} — ${escapeHtml(pred.disease_name)}</span>
+                <span class="font-semibold text-[#1a1a1a] tabular-nums">${formatPercent(pred.confidence)}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-[#e5e3df] overflow-hidden">
+                <div class="h-full ${barColor}" style="width: ${pct.toFixed(1)}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      if (scan.remedy.is_retake_guidance) {
+        el.remedyBox.className = "rounded-[12px] bg-[#fef7d6] border border-[#f5d75e] p-5 space-y-3";
+        el.remedyKicker.textContent = "Photo Retake Guidance";
+      } else {
+        el.remedyBox.className = "rounded-[12px] bg-[#f8f5e8] border border-[#e5e3df] p-5 space-y-3";
+        el.remedyKicker.textContent = scan.status === "healthy" ? "Preventive Care Checklist" : "Recommended Organic Care Plan";
+      }
+
+      el.remedySummary.textContent = scan.remedy.summary;
+      el.remedySteps.innerHTML = scan.remedy.steps
+        .map((step) => `<li>${escapeHtml(step)}</li>`)
+        .join("");
+
+      if (scan.notes) {
+        el.printNotesBox.classList.remove("hidden");
+        el.printNotesText.textContent = scan.notes;
+      } else {
+        el.printNotesBox.classList.add("hidden");
+        el.printNotesText.textContent = "";
+      }
+
+      el.editPlantLabel.value = scan.plant_label;
+      el.editNotes.value = scan.notes || "";
+      el.editFeedback.classList.add("hidden");
+    }
+
+    function renderPlantTabs() {
+      el.plantLabelsDatalist.innerHTML = state.plants
+        .map((p) => `<option value="${escapeHtml(p.plant_label)}"></option>`)
+        .join("");
+
+      const allBtnClass =
+        state.selectedPlantFilter === null
+          ? "bg-[#000000] text-white border-[#000000]"
+          : "bg-[#ffffff] text-[#37352f] border-[#e5e3df] hover:bg-[#f6f5f4]";
+
+      const tabsHtml = [
+        `<button type="button" data-plant="" class="rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${allBtnClass}">All Plants</button>`,
+        ...state.plants.map((plant) => {
+          const isActive = state.selectedPlantFilter === plant.plant_label;
+          const cls = isActive
+            ? "bg-[#000000] text-white border-[#000000]"
+            : "bg-[#ffffff] text-[#37352f] border-[#e5e3df] hover:bg-[#f6f5f4]";
+          return `<button type="button" data-plant="${escapeHtml(plant.plant_label)}" class="rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${cls}">${escapeHtml(plant.plant_label)} (${plant.scan_count})</button>`;
+        }),
+      ];
+
+      el.plantFilterTabs.innerHTML = tabsHtml.join("");
+      el.plantFilterTabs.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const val = btn.getAttribute("data-plant");
+          state.selectedPlantFilter = val ? val : null;
+          await Promise.all([loadScans(), loadTimeline(state.selectedPlantFilter)]);
+          renderPlantTabs();
+        });
+      });
+    }
+
+    function renderHistoryGrid() {
+      if (state.scans.length === 0) {
+        el.historyEmpty.classList.remove("hidden");
+        el.historyGrid.innerHTML = "";
+        return;
+      }
+      el.historyEmpty.classList.add("hidden");
+      el.historyGrid.innerHTML = state.scans
+        .map((scan) => {
+          const meta = getStatusMeta(scan.status);
+          const isSelected = state.activeScan && state.activeScan.id === scan.id;
+          const borderCls = isSelected ? "border-[#5645d4] ring-1 ring-[#5645d4]" : "border-[#e5e3df]";
+          return `
+            <article
+              data-scan-id="${scan.id}"
+              class="rounded-[12px] border ${borderCls} bg-[#ffffff] p-4 cursor-pointer transition-shadow hover:shadow-[0_4px_12px_rgba(15,15,15,0.08)] flex flex-col justify-between gap-3"
+            >
+              <div class="flex items-start gap-3.5">
+                <img
+                  src="${escapeHtml(scan.image_url)}"
+                  alt="${escapeHtml(scan.plant_label)}"
+                  class="w-16 h-16 rounded-[8px] object-cover border border-[#e5e3df] shrink-0 bg-[#fafaf9]"
+                />
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="rounded-[6px] px-2 py-0.5 text-[12px] font-semibold ${meta.tagClass}">${escapeHtml(meta.label.split(" — ")[0])}</span>
+                    <span class="rounded-[6px] px-2 py-0.5 text-[12px] font-semibold bg-[#e6e0f5] text-[#391c57] truncate max-w-[140px]">${escapeHtml(scan.plant_label)}</span>
+                  </div>
+                  <h3 class="text-[15px] font-semibold text-[#1a1a1a] truncate">${escapeHtml(scan.disease_name)}</h3>
+                  <p class="text-[13px] text-[#5d5b54]">${escapeHtml(scan.plant_name)} · ${formatPercent(scan.confidence)}</p>
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-[#e5e3df] text-[12px] text-[#787671]">
+                <span>${formatDate(scan.created_at)}</span>
+                <button
+                  type="button"
+                  data-delete-id="${scan.id}"
+                  class="text-[#787671] hover:text-[#e03131] font-medium px-1.5 py-0.5 rounded-[6px]"
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      el.historyGrid.querySelectorAll("article[data-scan-id]").forEach((card) => {
+        card.addEventListener("click", () => {
+          const scanId = Number(card.getAttribute("data-scan-id"));
+          const match = state.scans.find((s) => s.id === scanId);
+          if (match) {
+            renderActiveReport(match);
+            renderHistoryGrid();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        });
+      });
+
+      el.historyGrid.querySelectorAll("button[data-delete-id]").forEach((btn) => {
+        btn.addEventListener("click", async (evt) => {
+          evt.stopPropagation();
+          const scanId = Number(btn.getAttribute("data-delete-id"));
+          await deleteScanById(scanId);
+        });
+      });
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) return;
+        const data = await res.json();
+        const modeText = data.mock_ml ? "Local ONNX · Mock Mode" : "Local ONNX · Offline Ready";
+        el.runtimeChip.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#1aae39]"></span>${escapeHtml(modeText)}`;
+        const noteEl = document.getElementById("empty-threshold-note");
+        if (noteEl && typeof data.confidence_threshold === "number") {
+          const pct = Math.round(data.confidence_threshold * 100);
+          noteEl.textContent = `Scans below ${pct}% confidence trigger photo retake guidance automatically.`;
+        }
+      } catch (_err) {
+        // Ignore transient health check failure on initial load
+      }
+    }
+
+    async function loadPlants() {
+      const res = await fetch("/plants");
+      if (!res.ok) return;
+      state.plants = await res.json();
+      const total = state.plants.reduce((sum, p) => sum + p.scan_count, 0);
+      el.totalCounter.textContent = `${total} ${total === 1 ? "Scan" : "Scans"}`;
+      renderPlantTabs();
+    }
+
+    async function loadScans() {
+      const params = new URLSearchParams();
+      if (state.selectedPlantFilter) {
+        params.set("plant_label", state.selectedPlantFilter);
+      }
+      const query = params.toString() ? `?${params.toString()}` : "";
+      const res = await fetch(`/scans${query}`);
+      if (!res.ok) return;
+      state.scans = await res.json();
+      if (!state.activeScan && state.scans.length > 0) {
+        renderActiveReport(state.scans[0]);
+      }
+      renderHistoryGrid();
+    }
+
+    async function loadTimeline(plantLabel) {
+      if (!plantLabel) {
+        el.timelineStrip.classList.add("hidden");
+        el.timelineMilestones.innerHTML = "";
+        return;
+      }
+      const res = await fetch(`/plants/${encodeURIComponent(plantLabel)}/timeline`);
+      if (!res.ok) {
+        el.timelineStrip.classList.add("hidden");
+        return;
+      }
+      const data = await res.json();
+      const trendMeta = getTrendMeta(data.recovery_trend);
+      el.timelinePlantTitle.textContent = `${data.plant_label} (${data.scan_count} ${data.scan_count === 1 ? "scan" : "scans"})`;
+      el.timelineTrendBadge.className = `rounded-[6px] px-2.5 py-1 text-[13px] font-semibold ${trendMeta.cls}`;
+      el.timelineTrendBadge.textContent = `Trend: ${trendMeta.label}`;
+
+      el.timelineMilestones.innerHTML = data.scans
+        .map((entry, idx) => {
+          const meta = getStatusMeta(entry.status);
+          return `
+            <div class="rounded-[10px] border border-[#e5e3df] bg-[#ffffff] p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-[0.8px] text-[#787671]">Scan #${idx + 1}</span>
+                <span class="rounded-[6px] px-2 py-0.5 text-[11px] font-semibold ${meta.tagClass}">${escapeHtml(meta.label.split(" — ")[0])}</span>
+              </div>
+              <p class="text-[14px] font-semibold text-[#1a1a1a] truncate">${escapeHtml(entry.disease_name)}</p>
+              <p class="text-[12px] text-[#5d5b54]">Confidence: ${formatPercent(entry.confidence)}</p>
+              <p class="text-[11px] text-[#787671]">${formatDate(entry.created_at)}</p>
+            </div>
+          `;
+        })
+        .join("");
+
+      el.timelineStrip.classList.remove("hidden");
+    }
+
+    async function deleteScanById(scanId) {
+      const res = await fetch(`/scans/${scanId}`, { method: "DELETE" });
+      if (!res.ok) return;
+      if (state.activeScan && state.activeScan.id === scanId) {
+        state.activeScan = null;
+      }
+      await loadPlants();
+      if (
+        state.selectedPlantFilter &&
+        !state.plants.some((p) => p.plant_label === state.selectedPlantFilter)
+      ) {
+        state.selectedPlantFilter = null;
+      }
+      await Promise.all([loadScans(), loadTimeline(state.selectedPlantFilter)]);
+      if (!state.activeScan) {
+        renderActiveReport(state.scans[0] || null);
+      }
+    }
+
+    // Dropzone interactions
+    el.dropzone.addEventListener("click", (evt) => {
+      if (evt.target === el.clearFileBtn) return;
+      el.fileInput.click();
+    });
+    el.dropzone.addEventListener("keydown", (evt) => {
+      if (evt.key === "Enter" || evt.key === " ") {
+        evt.preventDefault();
+        el.fileInput.click();
+      }
+    });
+    el.dropzone.addEventListener("dragover", (evt) => {
+      evt.preventDefault();
+      el.dropzone.classList.add("border-[#5645d4]");
+    });
+    el.dropzone.addEventListener("dragleave", () => {
+      el.dropzone.classList.remove("border-[#5645d4]");
+    });
+    el.dropzone.addEventListener("drop", (evt) => {
+      evt.preventDefault();
+      el.dropzone.classList.remove("border-[#5645d4]");
+      const droppedFile = evt.dataTransfer.files[0];
+      if (droppedFile) setSelectedFile(droppedFile);
+    });
+    el.fileInput.addEventListener("change", () => {
+      const chosen = el.fileInput.files[0];
+      if (chosen) setSelectedFile(chosen);
+    });
+    el.clearFileBtn.addEventListener("click", (evt) => {
+      evt.stopPropagation();
+      setSelectedFile(null);
+    });
+
+    // Analyze form submit
+    el.scanForm.addEventListener("submit", async (evt) => {
+      evt.preventDefault();
+      el.formError.classList.add("hidden");
+
+      if (!state.selectedFile) {
+        el.formError.textContent = "Please choose a leaf image before analyzing.";
+        el.formError.classList.remove("hidden");
+        return;
+      }
+
+      el.analyzeBtn.disabled = true;
+      el.analyzeBtnLabel.textContent = "Analyzing Leaf...";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", state.selectedFile);
+        formData.append("plant_label", el.plantLabelInput.value.trim() || "Unlabeled Plant");
+        if (el.notesInput.value.trim()) {
+          formData.append("notes", el.notesInput.value.trim());
+        }
+
+        const res = await fetch("/scans/predict", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Unable to analyze uploaded image.");
+        }
+
+        renderActiveReport(data);
+        setSelectedFile(null);
+        el.notesInput.value = "";
+        await loadPlants();
+        await Promise.all([loadScans(), loadTimeline(state.selectedPlantFilter)]);
+      } catch (err) {
+        el.formError.textContent = err.message || "Prediction failed.";
+        el.formError.classList.remove("hidden");
+      } finally {
+        el.analyzeBtn.disabled = false;
+        el.analyzeBtnLabel.textContent = "Analyze Leaf";
+      }
+    });
+
+    // Inline Edit Label / Notes
+    el.editScanForm.addEventListener("submit", async (evt) => {
+      evt.preventDefault();
+      if (!state.activeScan) return;
+      const res = await fetch(`/scans/${state.activeScan.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plant_label: el.editPlantLabel.value.trim() || "Unlabeled Plant",
+          notes: el.editNotes.value.trim() || null,
+        }),
+      });
+      if (!res.ok) return;
+      const updated = await res.json();
+      renderActiveReport(updated);
+      el.editFeedback.textContent = "Saved changes to logbook.";
+      el.editFeedback.classList.remove("hidden");
+      await loadPlants();
+      await Promise.all([loadScans(), loadTimeline(state.selectedPlantFilter)]);
+    });
+
+    // Print Diagnosis Report
+    el.printReportBtn.addEventListener("click", () => {
+      window.print();
+    });
+
+    // Initial Boot
+    (async () => {
+      await Promise.all([loadHealth(), loadPlants(), loadScans()]);
+    })();
+  </script>
+</body>
+</html>
